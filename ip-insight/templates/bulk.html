@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk Lookup{% endblock %}
+
+{% block content %}
+<section class="card page-header-card">
+  <div class="page-header-row">
+    <div>
+      <h1>Bulk IP Lookup</h1>
+      <p class="subtitle">Upload a <code>.txt</code> or <code>.csv</code> file (one IP per line, max 100 IPs). Cached IPs resolve instantly; uncached lookups are paced to respect API limits.</p>
+    </div>
+  </div>
+
+  <form id="bulk-form" class="bulk-form">
+    <label for="bulk-file-input" class="dropzone" id="bulk-dropzone">
+      <input type="file" id="bulk-file-input" name="file" accept=".txt,.csv" class="sr-only">
+      <span class="dropzone-title">Drop a .txt or .csv file here, or click to browse</span>
+      <span id="selected-file-name" class="dropzone-sub">No file selected (try sample/sample_ips.txt)</span>
+    </label>
+    <div class="bulk-actions">
+      <button type="submit" id="bulk-submit-btn" class="btn btn-primary" disabled>Run Bulk Lookup</button>
+    </div>
+  </form>
+
+  <div id="bulk-alert" class="alert hidden" role="alert"></div>
+  <div id="bulk-loading" class="loading-bar hidden" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Processing bulk IPs (respecting rate limits)&hellip;</span>
+  </div>
+</section>
+
+<section id="bulk-results-section" class="card table-card hidden">
+  <div class="page-header-row table-header-pad">
+    <div class="kpi-inline" id="bulk-summary-pills">
+      <span class="badge badge-neutral" id="bulk-total-pill">Total: 0</span>
+      <span class="badge badge-live" id="bulk-success-pill">Succeeded: 0</span>
+      <span class="badge badge-error" id="bulk-failed-pill">Failed: 0</span>
+      <span class="badge badge-cached" id="bulk-cached-pill">Cached: 0</span>
+    </div>
+    <div class="toolbar-actions">
+      <a id="bulk-export-csv" href="/api/export?type=bulk&format=csv" class="btn btn-secondary btn-sm">Export CSV</a>
+      <a id="bulk-export-json" href="/api/export?type=bulk&format=json" class="btn btn-secondary btn-sm">Export JSON</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Input IP</th>
+          <th>Status</th>
+          <th>Location</th>
+          <th>ISP</th>
+          <th>ASN</th>
+          <th>Hostname / Notes</th>
+        </tr>
+      </thead>
+      <tbody id="bulk-tbody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bulk.js') }}"></script>
+{% endblock %}

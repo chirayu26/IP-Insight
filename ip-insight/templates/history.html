@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}History{% endblock %}
+
+{% block content %}
+<section class="card page-header-card">
+  <div class="page-header-row">
+    <div>
+      <h1>Lookup History</h1>
+      <p class="subtitle">Search, review, export, or clear previously inspected IP addresses.</p>
+    </div>
+    <div class="toolbar-actions">
+      <a href="/api/export?type=history&format=csv" class="btn btn-secondary btn-sm">Export CSV</a>
+      <a href="/api/export?type=history&format=json" class="btn btn-secondary btn-sm">Export JSON</a>
+      <button type="button" id="delete-all-btn" class="btn btn-danger btn-sm">Delete All</button>
+    </div>
+  </div>
+
+  <form id="history-search-form" class="search-bar">
+    <label for="history-search-input" class="sr-only">Search lookup history</label>
+    <input
+      type="search"
+      id="history-search-input"
+      class="input-control"
+      placeholder="Filter by IP, country, city, ISP, organization, ASN, or hostname..."
+    >
+    <button type="submit" class="btn btn-primary">Search</button>
+    <button type="button" id="clear-search-btn" class="btn btn-ghost">Reset</button>
+  </form>
+
+  <div id="history-alert" class="alert hidden" role="alert"></div>
+</section>
+
+<section class="card table-card">
+  <div class="table-meta">
+    <span id="history-summary" class="muted-text">Loading history&hellip;</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>IP Address</th>
+          <th>Location</th>
+          <th>ISP / Org</th>
+          <th>ASN</th>
+          <th>Hostname</th>
+          <th>Source</th>
+          <th>Timestamp (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="history-tbody">
+        <tr>
+          <td colspan="7" class="empty-cell">Loading records&hellip;</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination-bar" id="pagination-bar">
+    <button type="button" id="prev-page-btn" class="btn btn-secondary btn-sm" disabled>Previous</button>
+    <span id="page-indicator" class="muted-text">Page 1 of 1</span>
+    <button type="button" id="next-page-btn" class="btn btn-secondary btn-sm" disabled>Next</button>
+  </div>
+</section>
+
+<dialog id="confirm-delete-dialog" class="modal-dialog">
+  <div class="modal-content">
+    <h2>Delete All History?</h2>
+    <p>This permanently removes all stored IP lookup records and clears the local lookup cache.</p>
+    <div class="modal-actions">
+      <button type="button" id="cancel-delete-btn" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="confirm-delete-btn" class="btn btn-danger">Delete Everything</button>
+    </div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

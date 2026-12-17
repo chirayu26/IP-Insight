@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="card page-header-card">
+  <div class="page-header-row">
+    <div>
+      <h1>Monitoring Dashboard</h1>
+      <p class="subtitle">Overview of lookup volume, unique IP addresses, top countries, and top ISPs.</p>
+    </div>
+    <button type="button" id="refresh-stats-btn" class="btn btn-secondary btn-sm">Refresh Stats</button>
+  </div>
+  <div id="dashboard-alert" class="alert alert-error hidden" role="alert"></div>
+</section>
+
+<section class="kpi-grid">
+  <article class="card kpi-card">
+    <span class="eyebrow">Total Lookups</span>
+    <p id="stat-total-lookups" class="kpi-value">0</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="eyebrow">Unique IPs</span>
+    <p id="stat-unique-ips" class="kpi-value">0</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="eyebrow">Top Country</span>
+    <p id="stat-top-country" class="kpi-value kpi-text">&mdash;</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="eyebrow">Top ISP</span>
+    <p id="stat-top-isp" class="kpi-value kpi-text">&mdash;</p>
+  </article>
+</section>
+
+<section class="charts-grid">
+  <article class="card chart-card chart-wide">
+    <div class="card-header">
+      <h2>Lookups Per Day</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="daily-chart"></canvas>
+      <p id="daily-empty" class="empty-chart hidden">No lookup history recorded yet.</p>
+    </div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header">
+      <h2>Top 5 Countries</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="countries-chart"></canvas>
+      <p id="countries-empty" class="empty-chart hidden">No country data available yet.</p>
+    </div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header">
+      <h2>Top 5 ISPs</h2>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="isps-chart"></canvas>
+      <p id="isps-empty" class="empty-chart hidden">No ISP data available yet.</p>
+    </div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

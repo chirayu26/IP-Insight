@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Lookup{% endblock %}
+
+{% block head_extra %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""
+>
+{% endblock %}
+
+{% block content %}
+<section class="hero-card card">
+  <div class="hero-header">
+    <h1>Inspect Any Public IP Address</h1>
+    <p class="subtitle">Retrieve geolocation, ISP, organization, ASN, timezone, and reverse DNS details instantly.</p>
+  </div>
+
+  <form id="lookup-form" class="lookup-form" novalidate>
+    <label for="ip-input" class="sr-only">IPv4 or IPv6 address</label>
+    <input
+      type="text"
+      id="ip-input"
+      name="ip"
+      class="input-control mono"
+      placeholder="Enter IPv4 or IPv6 (e.g. 8.8.8.8 or 2001:4860:4860::8888)"
+      autocomplete="off"
+      spellcheck="false"
+      required
+    >
+    <div class="form-actions">
+      <button type="submit" id="lookup-btn" class="btn btn-primary">Lookup IP</button>
+      <button type="button" id="myip-btn" class="btn btn-secondary">Detect My IP</button>
+    </div>
+  </form>
+
+  <div class="quick-examples" aria-label="Example IP addresses">
+    <span class="examples-label">Try:</span>
+    <button type="button" class="chip example-ip" data-ip="8.8.8.8">8.8.8.8</button>
+    <button type="button" class="chip example-ip" data-ip="1.1.1.1">1.1.1.1</button>
+    <button type="button" class="chip example-ip" data-ip="2001:4860:4860::8888">2001:4860:4860::8888</button>
+    <button type="button" class="chip example-ip" data-ip="192.168.1.1">192.168.1.1 (Private)</button>
+  </div>
+
+  <div id="lookup-alert" class="alert alert-error hidden" role="alert"></div>
+  <div id="lookup-loading" class="loading-bar hidden" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Querying geolocation and reverse DNS&hellip;</span>
+  </div>
+</section>
+
+<section id="result-section" class="result-grid hidden" aria-live="polite">
+  <article class="card result-card">
+    <div class="card-header">
+      <div>
+        <span class="eyebrow">Target Address</span>
+        <h2 id="res-ip" class="mono result-ip">&mdash;</h2>
+      </div>
+      <div class="badge-group">
+        <span id="res-version" class="badge badge-neutral">IPv4</span>
+        <span id="res-cache-badge" class="badge badge-live">Live</span>
+        <button type="button" id="copy-json-btn" class="btn btn-ghost btn-sm">Copy JSON</button>
+      </div>
+    </div>
+
+    <dl class="detail-grid">
+      <div class="detail-item">
+        <dt>Country</dt>
+        <dd id="res-country">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Region</dt>
+        <dd id="res-region">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>City</dt>
+        <dd id="res-city">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>ZIP / Postal</dt>
+        <dd id="res-zip">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Coordinates</dt>
+        <dd id="res-coords" class="mono">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Timezone</dt>
+        <dd id="res-timezone">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>ISP</dt>
+        <dd id="res-isp">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Organization</dt>
+        <dd id="res-org">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>ASN</dt>
+        <dd id="res-asn" class="mono">&mdash;</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Reverse DNS</dt>
+        <dd id="res-hostname" class="mono">&mdash;</dd>
+      </div>
+      <div class="detail-item detail-span">
+        <dt>Recorded At (UTC)</dt>
+        <dd id="res-timestamp" class="mono">&mdash;</dd>
+      </div>
+    </dl>
+  </article>
+
+  <article class="card map-card">
+    <div class="card-header">
+      <h2>Geolocation Map</h2>
+      <span id="map-status" class="muted-text">Awaiting coordinates</span>
+    </div>
+    <div id="map" class="map-container" aria-label="IP Geolocation Map"></div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
