@@ -31,7 +31,7 @@ class Config:
     IP_API_KEY: str = os.getenv("IP_API_KEY", "")
     REQUEST_TIMEOUT_SECONDS: float = float(os.getenv("REQUEST_TIMEOUT_SECONDS", "5"))
     DNS_TIMEOUT_SECONDS: float = float(os.getenv("DNS_TIMEOUT_SECONDS", "3"))
-    BULK_MAX_IPS: int = int(os.getenv("BULK_MAX_IPS", "100"))
+    BULK_MAX_IPS: int = int(os.getenv("BULK_MAX_IPS", "1000"))
     BULK_REQUEST_DELAY: float = float(os.getenv("BULK_REQUEST_DELAY", "1.4"))
     HISTORY_PAGE_SIZE: int = int(os.getenv("HISTORY_PAGE_SIZE", "15"))
     MAX_CONTENT_LENGTH: int = 2 * 1024 * 1024  # 2 MB upload limit

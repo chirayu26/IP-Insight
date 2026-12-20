@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Lookup{% endblock %}
+{% block title %}IP Lookup{% endblock %}
 
 {% block head_extra %}
 <link
@@ -13,10 +13,14 @@
 
 {% block content %}
 <section class="hero-card card">
-  <div class="hero-header">
-    <h1>Inspect Any Public IP Address</h1>
-    <p class="subtitle">Retrieve geolocation, ISP, organization, ASN, timezone, and reverse DNS details instantly.</p>
-  </div>
+  <span class="eyebrow">Real-Time Network Intelligence</span>
+  <h1 class="hero-title">
+    <span class="line-break">Inspect Any</span>
+    <span class="text-accent">Public IP Address</span>
+  </h1>
+  <p class="subtitle">
+    Turn unknown IPv4 and IPv6 traffic into verified geolocation, ISP, organization, ASN, timezone, and reverse DNS telemetry in milliseconds.
+  </p>
 
   <form id="lookup-form" class="lookup-form" novalidate>
     <label for="ip-input" class="sr-only">IPv4 or IPv6 address</label>
@@ -37,7 +41,7 @@
   </form>
 
   <div class="quick-examples" aria-label="Example IP addresses">
-    <span class="examples-label">Try:</span>
+    <span class="examples-label">Quick Probes:</span>
     <button type="button" class="chip example-ip" data-ip="8.8.8.8">8.8.8.8</button>
     <button type="button" class="chip example-ip" data-ip="1.1.1.1">1.1.1.1</button>
     <button type="button" class="chip example-ip" data-ip="2001:4860:4860::8888">2001:4860:4860::8888</button>
@@ -48,6 +52,25 @@
   <div id="lookup-loading" class="loading-bar hidden" aria-live="polite">
     <span class="spinner" aria-hidden="true"></span>
     <span>Querying geolocation and reverse DNS&hellip;</span>
+  </div>
+
+  <div class="hero-stats-grid" aria-label="Platform capabilities">
+    <div class="stat-box">
+      <span class="stat-value">24H</span>
+      <span class="stat-caption">SQLite Cache TTL</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">100</span>
+      <span class="stat-caption">Max Bulk IPs / Batch</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">&lt; 5S</span>
+      <span class="stat-caption">Bounded API Timeout</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-value">30/M</span>
+      <span class="stat-caption">Per-IP Rate Guard</span>
+    </div>
   </div>
 </section>
 
@@ -113,13 +136,141 @@
     </dl>
   </article>
 
+  <article class="card result-card">
+    <div class="card-header">
+      <div>
+        <span class="eyebrow">Privacy and Threat Analysis</span>
+        <h2 id="res-anonymity-provider">Unknown</h2>
+      </div>
+      <div class="badge-group">
+        <span id="res-anonymity-badge" class="badge badge-neutral">Unknown</span>
+        <span id="res-risk-badge" class="badge badge-neutral">Low risk</span>
+      </div>
+    </div>
+    <dl class="detail-grid">
+      <div class="detail-item"><dt>Confidence</dt><dd id="res-anonymity-confidence">—</dd></div>
+      <div class="detail-item"><dt>Bot likelihood</dt><dd id="res-bot-likelihood" title="LIKELIHOOD only; IP alone cannot prove bot behavior">—</dd></div>
+      <div class="detail-item detail-span">
+        <dt>Why we think this</dt>
+        <dd><details><summary>View evidence</summary><ul id="res-anonymity-evidence"></ul></details></dd>
+      </div>
+    </dl>
+  </article>
+
   <article class="card map-card">
     <div class="card-header">
-      <h2>Geolocation Map</h2>
+      <div>
+        <span class="eyebrow">Spatial Telemetry</span>
+        <h2>Geolocation Map</h2>
+      </div>
       <span id="map-status" class="muted-text">Awaiting coordinates</span>
     </div>
     <div id="map" class="map-container" aria-label="IP Geolocation Map"></div>
   </article>
+</section>
+
+<section class="section-block" data-reveal>
+  <div>
+    <span class="eyebrow">Core Architecture</span>
+    <h2 class="section-heading">Built For <span class="text-accent">Security &amp; Ops Teams</span></h2>
+  </div>
+  <div class="bento-features">
+    <article class="card feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+        </svg>
+      </div>
+      <h3>IPv4 &amp; IPv6 Validation</h3>
+      <p>Automatically rejects private, loopback, link-local, multicast, and reserved ranges with clear HTTP 400 diagnostics.</p>
+    </article>
+
+    <article class="card feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/>
+        </svg>
+      </div>
+      <h3>TTL Cache &amp; Rate Guard</h3>
+      <p>Serves repeat lookups from SQLite for 24 hours and enforces per-IP sliding-window limits to protect upstream quotas.</p>
+    </article>
+
+    <article class="card feature-card">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>
+        </svg>
+      </div>
+      <h3>Bulk &amp; CSV/JSON Export</h3>
+      <p>Process up to 100 targets from TXT or CSV files with rate-paced live queries and instant structured exports.</p>
+    </article>
+
+  </div>
+</section>
+
+<section class="section-block" data-reveal>
+  <div>
+    <span class="eyebrow">Capability Matrix</span>
+    <h2 class="section-heading">Why Use <span class="text-accent">IP Insight</span></h2>
+  </div>
+  <div class="card comparison-card">
+    <div class="table-responsive">
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Manual CLI / WHOIS</th>
+            <th class="col-featured">IP Insight Platform</th>
+            <th>Single-Query Scripts</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Geolocation + Interactive Map</td>
+            <td>Text only</td>
+            <td class="col-featured"><strong>Leaflet + OpenStreetMap</strong></td>
+            <td>JSON only</td>
+          </tr>
+          <tr>
+            <td>24-Hour SQLite Cache</td>
+            <td>Not included</td>
+            <td class="col-featured"><strong>Automatic TTL Cache</strong></td>
+            <td>Manual setup</td>
+          </tr>
+          <tr>
+            <td>Bulk TXT/CSV + Export</td>
+            <td>Custom scripting</td>
+            <td class="col-featured"><strong>Up to 100 IPs + CSV/JSON</strong></td>
+            <td>One IP at a time</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section-block" data-reveal>
+  <div>
+    <span class="eyebrow">Inspection Pipeline</span>
+    <h2 class="section-heading">Three Steps To <span class="text-accent">Full Visibility</span></h2>
+  </div>
+  <div class="steps-grid">
+    <article class="card step-card">
+      <span class="step-num">01</span>
+      <h3>Validate Input</h3>
+      <p>Addresses are normalized and screened against private, loopback, link-local, multicast, and reserved ranges before querying.</p>
+    </article>
+    <article class="card step-card">
+      <span class="step-num">02</span>
+      <h3>Resolve &amp; Cache</h3>
+      <p>Fresh targets query geolocation and bounded-timeout reverse DNS, then persist in SQLite for instant 24-hour cache hits.</p>
+    </article>
+    <article class="card step-card">
+      <span class="step-num">03</span>
+      <h3>Visualize &amp; Export</h3>
+      <p>Inspect coordinates on the map, track trends on the analytics dashboard, or export clean CSV and JSON datasets.</p>
+    </article>
+  </div>
 </section>
 {% endblock %}
 

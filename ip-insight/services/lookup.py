@@ -10,6 +10,8 @@ import requests
 
 from services.cache import get_cached_lookup, save_lookup
 from services.dns_tools import reverse_dns
+from services.anonymity import AnonymityDetector
+from services.reputation import AbuseIPDBProvider
 from services.validator import is_public_ip, validate_ip
 
 
@@ -39,7 +41,7 @@ class IpApiProvider(IPGeoProvider):
 
     DEFAULT_FIELDS = (
         "status,message,country,countryCode,regionName,city,zip,"
-        "lat,lon,timezone,isp,org,as,query"
+        "lat,lon,timezone,isp,org,as,query,proxy,hosting,mobile"
     )
 
     def __init__(
@@ -149,6 +151,9 @@ class IpApiProvider(IPGeoProvider):
             "asn": str(payload.get("as") or ""),
             "timezone": str(payload.get("timezone") or ""),
             "hostname": "",
+            "proxy": bool(payload.get("proxy")),
+            "hosting": bool(payload.get("hosting")),
+            "mobile": bool(payload.get("mobile")),
         }
 
 
@@ -175,6 +180,11 @@ def perform_lookup(
     if not skip_cache:
         cached = get_cached_lookup(conn, validated.ip, ttl_seconds=ttl_seconds)
         if cached is not None:
+            detector = AnonymityDetector(reputation_provider=AbuseIPDBProvider(
+                str(config.get("ABUSEIPDB_API_KEY", "")),
+                float(config.get("REQUEST_TIMEOUT_SECONDS", 5.0)),
+            ))
+            cached["anonymity"] = detector.analyze(validated.ip, cached, check_reputation=False)
             return save_lookup(conn, cached, cached_hit=True)
 
     active_provider = provider or get_provider(config)
@@ -185,6 +195,11 @@ def perform_lookup(
         validated.ip,
         timeout=float(config.get("DNS_TIMEOUT_SECONDS", 3.0)),
     )
+    detector = AnonymityDetector(reputation_provider=AbuseIPDBProvider(
+        str(config.get("ABUSEIPDB_API_KEY", "")),
+        float(config.get("REQUEST_TIMEOUT_SECONDS", 5.0)),
+    ))
+    result["anonymity"] = detector.analyze(validated.ip, result, check_reputation=False)
 
     return save_lookup(conn, result, cached_hit=False)
 
@@ -211,6 +226,11 @@ def detect_my_ip(
         resolved_ip,
         timeout=float(config.get("DNS_TIMEOUT_SECONDS", 3.0)),
     )
+    detector = AnonymityDetector(reputation_provider=AbuseIPDBProvider(
+        str(config.get("ABUSEIPDB_API_KEY", "")),
+        float(config.get("REQUEST_TIMEOUT_SECONDS", 5.0)),
+    ))
+    result["anonymity"] = detector.analyze(resolved_ip, result, check_reputation=False)
     saved = save_lookup(conn, result, cached_hit=False)
     saved["detected_via"] = "upstream_public_ip"
     return saved

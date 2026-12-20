@@ -11,6 +11,8 @@ from config import Config
 from database.db import close_db, init_db
 from routes.api import SlidingWindowRateLimiter, api_bp
 from routes.pages import pages_bp
+from services.bulk_jobs import BulkJobManager
+from services.feeds import FeedStore
 
 
 def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
@@ -22,6 +24,8 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
         app.config.update(test_config)
 
     app.extensions["rate_limiter"] = SlidingWindowRateLimiter(window_seconds=60)
+    app.extensions["bulk_jobs"] = BulkJobManager(app)
+    app.extensions["feed_store"] = FeedStore(timeout=float(app.config["REQUEST_TIMEOUT_SECONDS"]))
     app.teardown_appcontext(close_db)
 
     with app.app_context():

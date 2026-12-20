@@ -3,11 +3,14 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<section class="card page-header-card">
+<section class="card hero-card">
   <div class="page-header-row">
     <div>
-      <h1>Monitoring Dashboard</h1>
-      <p class="subtitle">Overview of lookup volume, unique IP addresses, top countries, and top ISPs.</p>
+      <span class="eyebrow">Telemetry Overview</span>
+      <h1 class="hero-title">
+        <span>Monitoring </span><span class="text-accent">Dashboard</span>
+      </h1>
+      <p class="subtitle">Real-time aggregation of IP lookup volume, unique targets, top countries, and leading ISPs.</p>
     </div>
     <button type="button" id="refresh-stats-btn" class="btn btn-secondary btn-sm">Refresh Stats</button>
   </div>
@@ -36,7 +39,10 @@
 <section class="charts-grid">
   <article class="card chart-card chart-wide">
     <div class="card-header">
-      <h2>Lookups Per Day</h2>
+      <div>
+        <span class="eyebrow">Activity Trend</span>
+        <h2>Lookups Per Day</h2>
+      </div>
     </div>
     <div class="chart-wrap">
       <canvas id="daily-chart"></canvas>
@@ -46,7 +52,10 @@
 
   <article class="card chart-card">
     <div class="card-header">
-      <h2>Top 5 Countries</h2>
+      <div>
+        <span class="eyebrow">Geo Distribution</span>
+        <h2>Top 5 Countries</h2>
+      </div>
     </div>
     <div class="chart-wrap">
       <canvas id="countries-chart"></canvas>
@@ -55,8 +64,21 @@
   </article>
 
   <article class="card chart-card">
+    <div class="card-header"><div><span class="eyebrow">Anonymity & Hosting</span><h2>Traffic by Type</h2></div></div>
+    <div class="chart-wrap"><canvas id="traffic-type-chart"></canvas><p id="traffic-type-empty" class="empty-chart hidden">No classification data yet.</p></div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header"><div><span class="eyebrow">Provider Attribution</span><h2>Top Providers</h2></div></div>
+    <div class="chart-wrap"><table class="data-table"><thead><tr><th>Provider</th><th>Lookups</th></tr></thead><tbody id="top-providers-table"></tbody></table></div>
+  </article>
+
+  <article class="card chart-card">
     <div class="card-header">
-      <h2>Top 5 ISPs</h2>
+      <div>
+        <span class="eyebrow">Network Providers</span>
+        <h2>Top 5 ISPs</h2>
+      </div>
     </div>
     <div class="chart-wrap">
       <canvas id="isps-chart"></canvas>

@@ -18,6 +18,7 @@ from database.db import get_db
 from services.cache import get_cached_lookup, row_to_lookup_dict, save_lookup
 from services.lookup import LookupServiceError, detect_my_ip, perform_lookup
 from services.validator import IPValidationError, validate_ip
+from services.log_parser import parse_ip_log
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -161,18 +162,24 @@ def history_list_route():
 
     where_clause = ""
     params: list[Any] = []
+    classification = (request.args.get("classification") or "").strip().lower()
+    if classification:
+        where_clause = "WHERE classification = ?"
+        params.append(classification)
     if query_text:
         like_pattern = f"%{_escape_like(query_text)}%"
-        where_clause = (
-            "WHERE ip LIKE ? ESCAPE '\\' "
+        prefix = " AND " if where_clause else " WHERE "
+        where_clause += (
+            prefix + "(ip LIKE ? ESCAPE '\\' "
             "OR country LIKE ? ESCAPE '\\' "
             "OR city LIKE ? ESCAPE '\\' "
             "OR isp LIKE ? ESCAPE '\\' "
             "OR org LIKE ? ESCAPE '\\' "
             "OR asn LIKE ? ESCAPE '\\' "
-            "OR hostname LIKE ? ESCAPE '\\'"
+            "OR hostname LIKE ? ESCAPE '\\' "
+            "OR provider LIKE ? ESCAPE '\\')"
         )
-        params.extend([like_pattern] * 7)
+        params.extend([like_pattern] * 8)
 
     count_sql = f"SELECT COUNT(*) AS total FROM lookups {where_clause}"
     total = int(db.execute(count_sql, params).fetchone()["total"])
@@ -182,7 +189,9 @@ def history_list_route():
 
     select_sql = (
         "SELECT id, ip, ip_version, country, country_code, region, city, zip_code, "
-        "lat, lon, isp, org, asn, timezone, hostname, cached_hit, timestamp "
+        "lat, lon, isp, org, asn, timezone, hostname, classification, provider, "
+        "service_detail, risk_level, confidence, bot_likelihood, abuse_score, evidence_json, "
+        "cached_hit, timestamp "
         f"FROM lookups {where_clause} "
         "ORDER BY timestamp DESC, id DESC LIMIT ? OFFSET ?"
     )
@@ -222,118 +231,151 @@ def history_delete_route():
 
 @api_bp.route("/bulk", methods=["POST"])
 def bulk_lookup_route():
-    """Process a .txt or .csv file of up to 100 IPs with cache and rate-limit pacing."""
+    """Create a background bulk lookup job from a text, CSV, or log file."""
     if "file" not in request.files:
-        return jsonify({"error": "No file part provided. Upload a .txt or .csv file under 'file'."}), 400
+        return jsonify({"error": "No file part provided. Upload a .txt, .csv, or .log file under 'file'."}), 400
 
     uploaded = request.files["file"]
     filename = (uploaded.filename or "").strip()
     if not filename:
         return jsonify({"error": "No file selected for upload."}), 400
 
-    if not filename.lower().endswith((".txt", ".csv")):
-        return jsonify({"error": "Unsupported file format. Please upload a .txt or .csv file."}), 400
+    if not filename.lower().endswith((".txt", ".csv", ".log")):
+        return jsonify({"error": "Unsupported file format. Please upload a .txt, .csv, or .log file."}), 400
 
     raw_bytes = uploaded.read()
-    ips = _parse_uploaded_ips(filename, raw_bytes)
+    parsed = parse_ip_log(raw_bytes)
+    if parsed["unique_ips"] == 0:
+        return jsonify({"error": "No public IP addresses were found in the uploaded file."}), 400
 
-    if not ips:
-        return jsonify({"error": "Uploaded file contains no IP addresses."}), 400
+    max_ips = int(current_app.config.get("BULK_MAX_IPS", 1000))
+    if parsed["unique_ips"] > max_ips:
+        return jsonify({"error": f"Maximum {max_ips} unique IPs allowed per bulk upload."}), 400
 
-    max_ips = int(current_app.config.get("BULK_MAX_IPS", 100))
-    if len(ips) > max_ips:
-        return (
-            jsonify(
-                {
-                    "error": (
-                        f"Maximum {max_ips} IPs allowed per bulk upload "
-                        f"(file contained {len(ips)})."
-                    )
-                }
-            ),
-            400,
-        )
+    manager = current_app.extensions["bulk_jobs"]
+    job_id = manager.start(
+        current_app.config["DATABASE_PATH"],
+        {**parsed, "_counts": parsed["counts"]},
+        current_app.config,
+    )
+    failed = parsed["skipped_private"] + parsed["skipped_invalid"]
+    return jsonify({
+        "job_id": job_id,
+        "batch_id": job_id,
+        "status": "done" if current_app.config.get("TESTING") else "queued",
+        "total": parsed["total_found"],
+        "unique_ips": parsed["unique_ips"],
+        "total_hits": parsed["total_hits"],
+        "skipped": {"private": parsed["skipped_private"], "invalid": parsed["skipped_invalid"]},
+        "succeeded": parsed["unique_ips"],
+        "failed": failed,
+        "cached_hits": 0,
+        "results": [],
+    }), 202 if not current_app.config.get("TESTING") else 200
 
+
+@api_bp.route("/bulk/<job_id>", methods=["GET"])
+def bulk_job_status(job_id: str):
     db = get_db()
-    ttl_seconds = int(current_app.config.get("CACHE_TTL_SECONDS", 86400))
-    delay_seconds = float(current_app.config.get("BULK_REQUEST_DELAY", 1.4))
+    row = db.execute("SELECT * FROM bulk_jobs WHERE job_id=?", (job_id,)).fetchone()
+    if row is None:
+        return jsonify({"error": "Bulk job was not found."}), 404
 
-    results: list[dict[str, Any]] = []
-    live_calls_made = 0
-    succeeded = 0
-    failed = 0
-    cached_hits = 0
-
-    for raw_ip in ips:
-        try:
-            validated = validate_ip(raw_ip)
-        except IPValidationError as exc:
-            failed += 1
-            results.append(
-                {
-                    "input": raw_ip,
-                    "ip": raw_ip,
-                    "success": False,
-                    "cached": False,
-                    "error": exc.message,
-                }
-            )
-            continue
-
-        cached = get_cached_lookup(db, validated.ip, ttl_seconds=ttl_seconds)
-        if cached is not None:
-            saved = save_lookup(db, cached, cached_hit=True)
-            saved["input"] = raw_ip
-            saved["success"] = True
-            saved["error"] = ""
-            results.append(saved)
-            succeeded += 1
-            cached_hits += 1
-            continue
-
-        if live_calls_made > 0 and delay_seconds > 0:
-            time.sleep(delay_seconds)
-        live_calls_made += 1
-
-        try:
-            record = perform_lookup(validated.ip, db, current_app.config, skip_cache=True)
-            record["input"] = raw_ip
-            record["success"] = True
-            record["error"] = ""
-            results.append(record)
-            succeeded += 1
-        except LookupServiceError as exc:
-            failed += 1
-            results.append(
-                {
-                    "input": raw_ip,
-                    "ip": validated.ip,
-                    "success": False,
-                    "cached": False,
-                    "error": exc.message,
-                }
-            )
-
-    batch_id = uuid.uuid4().hex
-    db.execute(
-        "INSERT INTO bulk_batches (batch_id, results_json) VALUES (?, ?)",
-        (batch_id, json.dumps(results)),
-    )
-    db.commit()
-
-    return (
-        jsonify(
-            {
-                "batch_id": batch_id,
-                "total": len(ips),
-                "succeeded": succeeded,
-                "failed": failed,
-                "cached_hits": cached_hits,
-                "results": results,
+    results = []
+    if row["status"] == "done":
+        result_rows = db.execute("SELECT * FROM bulk_results WHERE job_id=?", (job_id,)).fetchall()
+        for item in result_rows:
+            anonymity = {
+                "classification": item["classification"],
+                "provider": item["provider"],
+                "service_detail": item["service_detail"],
+                "risk_level": item["risk_level"],
+                "confidence": item["confidence"],
+                "bot_likelihood": item["bot_likelihood"],
+                "abuse_score": item["abuse_score"],
+                "evidence": json.loads(item["evidence_json"] or "[]"),
+                "sources": json.loads(item["sources_json"] or "[]"),
             }
-        ),
-        200,
-    )
+            results.append({
+                "input": item["ip"], "ip": item["ip"], "hits": item["hits"], "success": bool(item["success"]),
+                "country": item["country"], "country_code": item["country_code"], "region": item["region"],
+                "city": item["city"], "lat": item["lat"], "lon": item["lon"], "isp": item["isp"],
+                "org": item["org"], "asn": item["asn"], "hostname": item["hostname"], "cached": bool(item["cached"]),
+                "anonymity": anonymity, "error": item["error"],
+            })
+
+    return jsonify({
+        "job_id": job_id,
+        "status": row["status"],
+        "progress": {"done": row["progress_done"], "total": row["progress_total"]},
+        "total_found": row["total_found"],
+        "unique_ips": row["unique_ips"],
+        "total_hits": row["total_hits"],
+        "skipped": {"private": row["skipped_private"], "invalid": row["skipped_invalid"]},
+        "cached_hits": row["cached_hits"],
+        "succeeded": row["succeeded"],
+        "failed": row["failed"],
+        "error": row["error"],
+        "results": results,
+    }), 200
+
+
+@api_bp.route("/bulk/<job_id>/geojson", methods=["GET"])
+def bulk_job_geojson(job_id: str):
+    db = get_db()
+    row = db.execute("SELECT status FROM bulk_jobs WHERE job_id=?", (job_id,)).fetchone()
+    if row is None:
+        return jsonify({"error": "Bulk job was not found."}), 404
+    if row["status"] != "done":
+        return jsonify({"error": "Bulk job is not finished."}), 409
+
+    result_rows = db.execute(
+        "SELECT * FROM bulk_results WHERE job_id=? AND success=1 AND lat IS NOT NULL AND lon IS NOT NULL",
+        (job_id,),
+    ).fetchall()
+    grouped: dict[tuple[float, float], dict[str, Any]] = {}
+    for item in result_rows:
+        key = (float(item["lat"]), float(item["lon"]))
+        bucket = grouped.setdefault(key, {
+            "ips": [], "total_hits": 0, "providers": {}, "country": item["country"], "city": item["city"],
+            "classifications": set(),
+        })
+        bucket["ips"].append(item["ip"])
+        bucket["total_hits"] += int(item["hits"])
+        bucket["classifications"].add(item["classification"])
+        provider = item["provider"] or item["isp"] or "Unknown"
+        bucket["providers"][provider] = bucket["providers"].get(provider, 0) + int(item["hits"])
+
+    features = []
+    for (lat, lon), bucket in grouped.items():
+        top_provider = max(bucket["providers"].items(), key=lambda pair: pair[1])[0] if bucket["providers"] else "Unknown"
+        features.append({
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
+            "properties": {
+                "location": ", ".join(part for part in (bucket["city"], bucket["country"]) if part),
+                "unique_ips": len(bucket["ips"]),
+                "total_hits": bucket["total_hits"],
+                "top_provider": top_provider,
+                "ips": bucket["ips"],
+                "classification": sorted(bucket["classifications"])[0] if bucket["classifications"] else "unknown",
+            },
+        })
+    return jsonify({"type": "FeatureCollection", "features": features}), 200
+
+
+@api_bp.route("/feeds/status", methods=["GET"])
+def feeds_status_route():
+    return jsonify(current_app.extensions["feed_store"].status()), 200
+
+
+@api_bp.route("/feeds/refresh", methods=["POST"])
+def feeds_refresh_route():
+    try:
+        status = current_app.extensions["feed_store"].refresh(force=True)
+        return jsonify(status), 200
+    except Exception as exc:
+        return jsonify({"error": f"Unable to refresh feeds: {exc}"}), 502
 
 
 @api_bp.route("/export", methods=["GET"])
@@ -353,7 +395,9 @@ def export_route():
         rows = db.execute(
             """
             SELECT id, ip, ip_version, country, country_code, region, city, zip_code,
-                   lat, lon, isp, org, asn, timezone, hostname, cached_hit, timestamp
+                   lat, lon, isp, org, asn, timezone, hostname, classification, provider,
+                   service_detail, risk_level, confidence, bot_likelihood, abuse_score,
+                   evidence_json, cached_hit, timestamp
             FROM lookups
             ORDER BY timestamp DESC, id DESC
             """
@@ -375,6 +419,14 @@ def export_route():
             "asn",
             "timezone",
             "hostname",
+            "classification",
+            "provider",
+            "service_detail",
+            "risk_level",
+            "confidence",
+            "bot_likelihood",
+            "abuse_score",
+            "evidence",
             "cached",
             "timestamp",
         ]
@@ -411,6 +463,14 @@ def export_route():
             "asn",
             "timezone",
             "hostname",
+            "classification",
+            "provider",
+            "service_detail",
+            "risk_level",
+            "confidence",
+            "bot_likelihood",
+            "abuse_score",
+            "anonymity",
             "cached",
             "timestamp",
             "error",
@@ -484,6 +544,25 @@ def stats_route():
         """
     ).fetchall()
 
+    traffic_type_rows = db.execute(
+        """
+        SELECT classification, COUNT(*) AS count
+        FROM lookups
+        GROUP BY classification
+        ORDER BY count DESC
+        """
+    ).fetchall()
+    top_provider_rows = db.execute(
+        """
+        SELECT provider, COUNT(*) AS count
+        FROM lookups
+        WHERE provider != '' AND provider != 'Unknown'
+        GROUP BY provider
+        ORDER BY count DESC, provider ASC
+        LIMIT 5
+        """
+    ).fetchall()
+
     return (
         jsonify(
             {
@@ -511,7 +590,16 @@ def stats_route():
                     }
                     for row in per_day_rows
                 ],
+                "traffic_by_type": [
+                    {"classification": row["classification"], "count": int(row["count"])}
+                    for row in traffic_type_rows
+                ],
+                "top_providers": [
+                    {"provider": row["provider"], "count": int(row["count"])}
+                    for row in top_provider_rows
+                ],
             }
         ),
         200,
     )
+

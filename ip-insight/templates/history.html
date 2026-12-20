@@ -3,11 +3,14 @@
 {% block title %}History{% endblock %}
 
 {% block content %}
-<section class="card page-header-card">
+<section class="card hero-card">
   <div class="page-header-row">
     <div>
-      <h1>Lookup History</h1>
-      <p class="subtitle">Search, review, export, or clear previously inspected IP addresses.</p>
+      <span class="eyebrow">SQLite Audit Log</span>
+      <h1 class="hero-title">
+        <span>Lookup </span><span class="text-accent">History</span>
+      </h1>
+      <p class="subtitle">Search, inspect, export, or purge previously looked-up IPv4 and IPv6 records.</p>
     </div>
     <div class="toolbar-actions">
       <a href="/api/export?type=history&format=csv" class="btn btn-secondary btn-sm">Export CSV</a>
@@ -24,6 +27,19 @@
       class="input-control"
       placeholder="Filter by IP, country, city, ISP, organization, ASN, or hostname..."
     >
+    <label for="history-classification-filter" class="sr-only">Classification filter</label>
+    <select id="history-classification-filter" class="select-control">
+      <option value="">All classifications</option>
+      <option value="isp">ISP</option>
+      <option value="hosting">Hosting</option>
+      <option value="vpn">VPN</option>
+      <option value="private_relay">Private relay</option>
+      <option value="tor">Tor</option>
+      <option value="proxy">Proxy</option>
+      <option value="residential_proxy">Residential proxy</option>
+      <option value="crawler">Crawler</option>
+      <option value="unknown">Unknown</option>
+    </select>
     <button type="submit" class="btn btn-primary">Search</button>
     <button type="button" id="clear-search-btn" class="btn btn-ghost">Reset</button>
   </form>
@@ -44,6 +60,8 @@
           <th>Location</th>
           <th>ISP / Org</th>
           <th>ASN</th>
+          <th>Classification</th>
+          <th>Provider</th>
           <th>Hostname</th>
           <th>Source</th>
           <th>Timestamp (UTC)</th>

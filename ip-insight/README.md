@@ -4,6 +4,9 @@
 
 ## Features
 
+- **Interactive bulk traffic maps**: `.txt`, `.csv`, and `.log` uploads extract and count IPv4/IPv6 addresses, run background batch jobs, and render heatmap and clustered Leaflet views.
+- **Anonymity and hosting intelligence**: published feeds, curated ASN attribution, ip-api flags, and optional AbuseIPDB reputation provide classification, provider, confidence, risk, and bot likelihood.
+
 - **Single IPv4 / IPv6 Lookup**: Retrieve country, region, city, ZIP/postal code, coordinates, ISP, organization, ASN, timezone, and reverse DNS (`PTR`) hostname.
 - **Detect My IP**: Automatically detects and looks up the visitor's public IP from request headers (`X-Forwarded-For` / `remote_addr`), falling back to upstream public IP detection when running locally.
 - **Smart Validation**: Rejects malformed inputs and identifies `private`, `loopback`, `link-local`, `multicast`, `unspecified`, and `reserved` IP ranges with clear HTTP 400 JSON explanations.
@@ -114,6 +117,20 @@ Run the full `pytest` suite:
 ```bash
 pytest -v
 ```
+
+## Detection Sources and Limits
+
+| Source | Use | Licensing / usage note |
+|---|---|---|
+| ip-api.com | Geolocation, ASN, proxy/hosting/mobile flags | Free tier is HTTP-only and non-commercial; review current terms before production use |
+| Apple iCloud Private Relay | Private relay CIDRs | Apple feed; ranges and labels may change |
+| Tor bulk exit list | Tor exit ranges | Public Tor Project data |
+| AWS, Google Cloud, Cloudflare, DigitalOcean | Hosting/provider ranges | Use according to each provider's public data terms |
+| Mullvad relays | VPN relay ranges | Public Mullvad API data |
+| Googlebot/Bingbot published ranges | Crawler range pre-filter | Range matching is insufficient alone; reverse/forward DNS confirmation is required |
+| AbuseIPDB | Optional abuse score | Key required; free tier limits apply; residential proxy value remains unavailable if no key |
+
+Residential proxy and bot detections cannot be proven reliably from IP alone. Bot likelihood is explicitly a likelihood label based on transparent datacenter, Tor, and abuse evidence.
 
 ## REST API Documentation
 

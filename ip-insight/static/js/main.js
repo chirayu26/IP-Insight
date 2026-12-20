@@ -132,6 +132,26 @@
     document.getElementById("res-hostname").textContent = data.hostname || "No PTR record";
     document.getElementById("res-timestamp").textContent = valueOrDash(data.timestamp);
 
+    const anon = data.anonymity || {};
+    document.getElementById("res-anonymity-provider").textContent = valueOrDash(anon.provider);
+    const classification = anon.classification || "unknown";
+    const classBadge = document.getElementById("res-anonymity-badge");
+    classBadge.textContent = classification.replaceAll("_", " ");
+    classBadge.className = `badge ${classification === "tor" ? "badge-error" : classification === "crawler" ? "badge-live" : "badge-neutral"}`;
+    const risk = anon.risk_level || "low";
+    const riskBadge = document.getElementById("res-risk-badge");
+    riskBadge.textContent = `${risk} risk`;
+    riskBadge.className = `badge ${risk === "high" ? "badge-error" : risk === "medium" ? "badge-cached" : "badge-live"}`;
+    document.getElementById("res-anonymity-confidence").textContent = valueOrDash(anon.confidence);
+    document.getElementById("res-bot-likelihood").textContent = valueOrDash(anon.bot_likelihood);
+    const evidence = document.getElementById("res-anonymity-evidence");
+    evidence.replaceChildren();
+    (anon.evidence || []).forEach(function (item) {
+      const li = document.createElement("li");
+      li.textContent = item;
+      evidence.appendChild(li);
+    });
+
     updateMap(data.lat, data.lon, data.ip, data.city, data.country, data.isp);
   }
 

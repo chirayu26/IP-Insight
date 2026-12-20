@@ -40,9 +40,31 @@ def init_db(db_path: str | None = None) -> None:
     conn = get_db_connection(target_path)
     try:
         conn.executescript(schema_sql)
+        _migrate_lookup_columns(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _migrate_lookup_columns(conn: sqlite3.Connection) -> None:
+    """Add anonymity columns to existing lookups databases without rebuilding data."""
+    existing = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(lookups)").fetchall()
+    }
+    columns = {
+        "classification": "TEXT NOT NULL DEFAULT 'unknown'",
+        "provider": "TEXT NOT NULL DEFAULT ''",
+        "service_detail": "TEXT NOT NULL DEFAULT ''",
+        "risk_level": "TEXT NOT NULL DEFAULT 'low'",
+        "confidence": "TEXT NOT NULL DEFAULT 'low'",
+        "bot_likelihood": "TEXT NOT NULL DEFAULT 'low'",
+        "abuse_score": "REAL",
+        "evidence_json": "TEXT NOT NULL DEFAULT '[]'",
+    }
+    for name, definition in columns.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE lookups ADD COLUMN {name} {definition}")
 
 
 if __name__ == "__main__":

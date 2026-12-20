@@ -11,6 +11,7 @@
   const prevBtn = document.getElementById("prev-page-btn");
   const nextBtn = document.getElementById("next-page-btn");
   const pageIndicator = document.getElementById("page-indicator");
+  const classificationFilter = document.getElementById("history-classification-filter");
 
   const dialog = document.getElementById("confirm-delete-dialog");
   const cancelDeleteBtn = document.getElementById("cancel-delete-btn");
@@ -19,6 +20,7 @@
   let currentPage = 1;
   let currentQuery = "";
   let totalPages = 1;
+  let currentClassification = "";
 
   function showAlert(message, type) {
     alertBox.textContent = message;
@@ -35,7 +37,7 @@
     tbody.replaceChildren();
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 7;
+    td.colSpan = 9;
     td.className = "empty-cell";
     td.textContent = text;
     tr.appendChild(td);
@@ -77,6 +79,18 @@
       tdAsn.textContent = item.asn || "—";
       tr.appendChild(tdAsn);
 
+      const tdClass = document.createElement("td");
+      const classBadge = document.createElement("span");
+      const classification = item.anonymity?.classification || "unknown";
+      classBadge.className = classification === "tor" ? "badge badge-error" : classification === "crawler" ? "badge badge-live" : "badge badge-neutral";
+      classBadge.textContent = classification.replaceAll("_", " ");
+      tdClass.appendChild(classBadge);
+      tr.appendChild(tdClass);
+
+      const tdProvider = document.createElement("td");
+      tdProvider.textContent = item.anonymity?.provider || "—";
+      tr.appendChild(tdProvider);
+
       // Hostname
       const tdHost = document.createElement("td");
       tdHost.className = "mono";
@@ -109,6 +123,7 @@
       const params = new URLSearchParams({
         page: String(page),
         q: currentQuery,
+        classification: currentClassification,
       });
       const response = await fetch(`/api/history?${params.toString()}`);
       const data = await response.json();
@@ -158,6 +173,13 @@
   clearSearchBtn.addEventListener("click", function () {
     searchInput.value = "";
     currentQuery = "";
+    currentClassification = "";
+    classificationFilter.value = "";
+    loadHistory(1);
+  });
+
+  classificationFilter.addEventListener("change", function () {
+    currentClassification = classificationFilter.value;
     loadHistory(1);
   });
 

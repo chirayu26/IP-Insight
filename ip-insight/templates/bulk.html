@@ -3,19 +3,23 @@
 {% block title %}Bulk Lookup{% endblock %}
 
 {% block content %}
-<section class="card page-header-card">
+<section class="card hero-card">
   <div class="page-header-row">
     <div>
-      <h1>Bulk IP Lookup</h1>
-      <p class="subtitle">Upload a <code>.txt</code> or <code>.csv</code> file (one IP per line, max 100 IPs). Cached IPs resolve instantly; uncached lookups are paced to respect API limits.</p>
+      <span class="eyebrow">Batch Intelligence &middot; Background Job</span>
+      <h1 class="hero-title">
+        <span>Bulk IP </span><span class="text-accent">Scanner</span>
+      </h1>
+      <p class="subtitle">Upload a <code>.txt</code>, <code>.csv</code>, or <code>.log</code> file (up to 1,000 unique public IPs). IP addresses are extracted automatically and counted.</p>
+      <p class="privacy-notice"><strong>Privacy:</strong> only extracted IP addresses are sent to the external lookup API, never full log lines. Uploaded files are not stored.</p>
     </div>
   </div>
 
   <form id="bulk-form" class="bulk-form">
     <label for="bulk-file-input" class="dropzone" id="bulk-dropzone">
-      <input type="file" id="bulk-file-input" name="file" accept=".txt,.csv" class="sr-only">
-      <span class="dropzone-title">Drop a .txt or .csv file here, or click to browse</span>
-      <span id="selected-file-name" class="dropzone-sub">No file selected (try sample/sample_ips.txt)</span>
+      <input type="file" id="bulk-file-input" name="file" accept=".txt,.csv,.log" class="sr-only">
+      <span class="dropzone-title">Drop a .txt, .csv, or .log file here, or click to browse</span>
+      <span id="selected-file-name" class="dropzone-sub">No file selected (try sample/sample_access.log)</span>
     </label>
     <div class="bulk-actions">
       <button type="submit" id="bulk-submit-btn" class="btn btn-primary" disabled>Run Bulk Lookup</button>
@@ -25,7 +29,45 @@
   <div id="bulk-alert" class="alert hidden" role="alert"></div>
   <div id="bulk-loading" class="loading-bar hidden" aria-live="polite">
     <span class="spinner" aria-hidden="true"></span>
-    <span>Processing bulk IPs (respecting rate limits)&hellip;</span>
+    <span id="bulk-progress-text">Processing bulk IPs&hellip;</span>
+    <progress id="bulk-progress" value="0" max="1"></progress>
+  </div>
+</section>
+
+<section id="bulk-map-section" class="card hidden">
+  <div class="page-header-row table-header-pad">
+    <div>
+      <span class="eyebrow">Interactive Traffic Map</span>
+      <h2>Visitor / Attacker Concentration</h2>
+    </div>
+  </div>
+  <div class="bulk-map-filters">
+    <label>Country <select id="bulk-country-filter"><option value="">All countries</option></select></label>
+    <label>Minimum hits <input id="bulk-min-hits" type="range" min="1" max="100" value="1"><span id="bulk-min-hits-value">1</span></label>
+    <fieldset id="bulk-classification-filter">
+      <legend>Classification</legend>
+      <label><input type="checkbox" value="isp" checked> ISP</label>
+      <label><input type="checkbox" value="hosting" checked> Hosting</label>
+      <label><input type="checkbox" value="vpn" checked> VPN</label>
+      <label><input type="checkbox" value="private_relay" checked> Relay</label>
+      <label><input type="checkbox" value="tor" checked> Tor</label>
+      <label><input type="checkbox" value="proxy" checked> Proxy</label>
+      <label><input type="checkbox" value="residential_proxy" checked> Residential</label>
+      <label><input type="checkbox" value="crawler" checked> Crawler</label>
+      <label><input type="checkbox" value="unknown" checked> Unknown</label>
+    </fieldset>
+  </div>
+  <div class="bulk-map-layout">
+    <div id="bulk-map" class="map-container" aria-label="Bulk IP traffic map"></div>
+    <aside id="bulk-side-panel" class="bulk-side-panel"></aside>
+  </div>
+  <div class="map-legend">
+    <span><i style="background:#3388ff"></i> ISP</span>
+    <span><i style="background:#ff8c00"></i> Hosting</span>
+    <span><i style="background:#a855f7"></i> VPN / Proxy</span>
+    <span><i style="background:#dc2626"></i> Tor</span>
+    <span><i style="background:#16a34a"></i> Crawler</span>
+    <span><i style="background:#777"></i> Unknown</span>
   </div>
 </section>
 
@@ -40,6 +82,7 @@
     <div class="toolbar-actions">
       <a id="bulk-export-csv" href="/api/export?type=bulk&format=csv" class="btn btn-secondary btn-sm">Export CSV</a>
       <a id="bulk-export-json" href="/api/export?type=bulk&format=json" class="btn btn-secondary btn-sm">Export JSON</a>
+      <a id="bulk-export-geojson" class="btn btn-secondary btn-sm">Export GeoJSON</a>
     </div>
   </div>
 
@@ -63,5 +106,12 @@
 {% endblock %}
 
 {% block scripts %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
 <script src="{{ url_for('static', filename='js/bulk.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bulk_map.js') }}"></script>
 {% endblock %}

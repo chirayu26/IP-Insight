@@ -12,7 +12,6 @@ def index():
     """Render the single IP lookup and interactive map page."""
     return render_template("index.html", active_page="index")
 
-
 @pages_bp.route("/history")
 def history():
     """Render the lookup history search and management page."""

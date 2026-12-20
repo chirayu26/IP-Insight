@@ -7,7 +7,7 @@
   let dailyChart = null;
   let countriesChart = null;
   let ispsChart = null;
-  let latestStats = null;
+  let trafficChart = null;
 
   function showError(message) {
     alertBox.textContent = message;
@@ -22,10 +22,11 @@
   function getThemeColors() {
     const styles = getComputedStyle(document.documentElement);
     return {
-      text: styles.getPropertyValue("--text").trim() || "#0f172a",
-      muted: styles.getPropertyValue("--text-muted").trim() || "#526077",
-      border: styles.getPropertyValue("--border").trim() || "#dfe5ef",
-      accent: styles.getPropertyValue("--accent").trim() || "#2563eb",
+      text: styles.getPropertyValue("--text-heading").trim() || "#ffffff",
+      muted: styles.getPropertyValue("--text-body").trim() || "#c9bdb3",
+      border: styles.getPropertyValue("--border-subtle").trim() || "rgba(255, 179, 71, 0.16)",
+      accent: styles.getPropertyValue("--accent").trim() || "#ff7a00",
+      amber: styles.getPropertyValue("--accent-amber").trim() || "#ffb347",
     };
   }
 
@@ -42,6 +43,7 @@
       ispsChart.destroy();
       ispsChart = null;
     }
+    if (trafficChart) { trafficChart.destroy(); trafficChart = null; }
   }
 
   function renderCharts(stats) {
@@ -57,7 +59,7 @@
     }
 
     const palette = getThemeColors();
-    const barColors = ["#2563eb", "#0f766e", "#7c3aed", "#d97706", "#db2777"];
+    const barColors = ["#ff7a00", "#ffb347", "#e05a00", "#fbbf24", "#c2410c"];
 
     // 1. Lookups per day
     const dailyData = stats.lookups_per_day || [];
@@ -72,10 +74,11 @@
               label: "Lookups",
               data: dailyData.map((d) => d.count),
               borderColor: palette.accent,
-              backgroundColor: "rgba(37, 99, 235, 0.14)",
+              backgroundColor: "rgba(255, 122, 0, 0.18)",
               fill: true,
               tension: 0.25,
               pointRadius: 4,
+              pointBackgroundColor: palette.amber,
             },
           ],
         },
@@ -113,7 +116,7 @@
               label: "Lookups",
               data: countries.map((c) => c.count),
               backgroundColor: barColors,
-              borderRadius: 6,
+              borderRadius: 8,
             },
           ],
         },
@@ -149,8 +152,8 @@
             {
               data: isps.map((i) => i.count),
               backgroundColor: barColors,
-              borderWidth: 1,
-              borderColor: palette.border,
+              borderWidth: 2,
+              borderColor: "#140b05",
             },
           ],
         },
@@ -166,6 +169,28 @@
         },
       });
     }
+
+    const traffic = stats.traffic_by_type || [];
+    const trafficEmpty = document.getElementById("traffic-type-empty");
+    trafficEmpty.classList.toggle("hidden", traffic.length > 0);
+    if (traffic.length > 0) {
+      trafficChart = new Chart(document.getElementById("traffic-type-chart"), {
+        type: "doughnut",
+        data: {
+          labels: traffic.map(i => i.classification),
+          datasets: [{data: traffic.map(i => i.count), backgroundColor:["#3388ff","#ff8c00","#a855f7","#dc2626","#16a34a","#777777"], borderColor:"#140b05",borderWidth:2}],
+        },
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:palette.text,boxWidth:12}}}},
+      });
+    }
+    const providerRows=document.getElementById("top-providers-table");
+    providerRows.replaceChildren();
+    (stats.top_providers || []).forEach(item=>{
+      const tr=document.createElement("tr");
+      const provider=document.createElement("td");provider.textContent=item.provider;
+      const count=document.createElement("td");count.textContent=String(item.count);
+      tr.appendChild(provider);tr.appendChild(count);providerRows.appendChild(tr);
+    });
   }
 
   function renderKpis(stats) {
@@ -192,7 +217,6 @@
         showError(data.error || "Failed to load dashboard statistics.");
         return;
       }
-      latestStats = data;
       renderKpis(data);
       renderCharts(data);
     } catch (_err) {
@@ -201,11 +225,5 @@
   }
 
   refreshBtn.addEventListener("click", loadStats);
-  window.addEventListener("themechange", function () {
-    if (latestStats) {
-      renderCharts(latestStats);
-    }
-  });
-
   loadStats();
 })();

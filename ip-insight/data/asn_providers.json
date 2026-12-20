@@ -1,0 +1,18 @@
+{
+  "AS16509": {"provider": "AWS", "category": "hosting"},
+  "AS8075": {"provider": "Microsoft Azure", "category": "hosting"},
+  "AS15169": {"provider": "Google Cloud", "category": "hosting"},
+  "AS14061": {"provider": "DigitalOcean", "category": "hosting"},
+  "AS24940": {"provider": "Hetzner", "category": "hosting"},
+  "AS16276": {"provider": "OVH", "category": "hosting"},
+  "AS20473": {"provider": "Vultr", "category": "hosting"},
+  "AS63949": {"provider": "Linode/Akamai", "category": "hosting"},
+  "AS31898": {"provider": "Oracle Cloud", "category": "hosting"},
+  "AS13335": {"provider": "Cloudflare", "category": "hosting"},
+  "AS19804": {"provider": "Mullvad VPN", "category": "vpn"},
+  "AS43369": {"provider": "NordVPN", "category": "vpn"},
+  "AS6201": {"provider": "ProtonVPN", "category": "vpn"},
+  "AS9009": {"provider": "M247", "category": "hosting"},
+  "AS212238": {"provider": "Datacamp/CDN77", "category": "hosting"},
+  "AS60602": {"provider": "Leaseweb", "category": "hosting"}
+}
