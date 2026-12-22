@@ -10,7 +10,7 @@
       <h1 class="hero-title">
         <span>Bulk IP </span><span class="text-accent">Scanner</span>
       </h1>
-      <p class="subtitle">Upload a <code>.txt</code>, <code>.csv</code>, or <code>.log</code> file (up to 1,000 unique public IPs). IP addresses are extracted automatically and counted.</p>
+      <p class="subtitle">Upload a <code>.txt</code>, <code>.csv</code>, or <code>.log</code> file (up to 50 unique public IPs). IP addresses are extracted automatically and counted.</p>
       <p class="privacy-notice"><strong>Privacy:</strong> only extracted IP addresses are sent to the external lookup API, never full log lines. Uploaded files are not stored.</p>
     </div>
   </div>
@@ -44,6 +44,14 @@
   <div class="bulk-map-filters">
     <label>Country <select id="bulk-country-filter"><option value="">All countries</option></select></label>
     <label>Minimum hits <input id="bulk-min-hits" type="range" min="1" max="100" value="1"><span id="bulk-min-hits-value">1</span></label>
+    <label>Network links
+      <select id="bulk-network-mode">
+        <option value="none">None</option>
+        <option value="asn" selected>Same ASN</option>
+        <option value="provider">Same provider</option>
+        <option value="nearest">Nearest location</option>
+      </select>
+    </label>
     <fieldset id="bulk-classification-filter">
       <legend>Classification</legend>
       <label><input type="checkbox" value="isp" checked> ISP</label>
@@ -68,6 +76,8 @@
     <span><i style="background:#dc2626"></i> Tor</span>
     <span><i style="background:#16a34a"></i> Crawler</span>
     <span><i style="background:#777"></i> Unknown</span>
+    <span><i class="ip-dot-key"></i> Blinking IP location</span>
+    <span><i class="network-link-key"></i> Network link</span>
   </div>
 </section>
 
@@ -106,12 +116,12 @@
 {% endblock %}
 
 {% block scripts %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
-<script src="{{ url_for('static', filename='js/bulk.js') }}"></script>
-<script src="{{ url_for('static', filename='js/bulk_map.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/MarkerCluster.Default.css') }}">
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.markercluster.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet-heat.js') }}"></script>
+<script src="{{ url_for('static', filename='js/bulk.js') }}?v=6"></script>
+<script src="{{ url_for('static', filename='js/bulk_map.js') }}?v=6"></script>
 {% endblock %}

@@ -82,22 +82,28 @@ class BulkJobManager:
 
             batch_url = str(config.get("IP_API_BASE_URL", "http://ip-api.com/json")).rstrip("/")
             batch_url = batch_url[:-5] + "/batch" if batch_url.endswith("/json") else batch_url + "/batch"
-            batch_size = 100
+            batch_size = 50
             delay = float(config.get("BULK_REQUEST_DELAY", 1.4))
+            request_timeout = max(15.0, float(config.get("REQUEST_TIMEOUT_SECONDS", 15)))
             for start in range(0, len(uncached), batch_size):
                 if start > 0:
                     time.sleep(delay)
                 batch = uncached[start:start + batch_size]
                 payload = [{"query": ip, "fields": "status,message,country,countryCode,regionName,city,zip,lat,lon,timezone,isp,org,as,query,proxy,hosting,mobile"} for ip in batch]
-                try:
-                    response = requests.post(batch_url, json=payload, timeout=float(config.get("REQUEST_TIMEOUT_SECONDS", 5)))
-                    if response.status_code == 429:
-                        time.sleep(max(4, delay * 4))
-                        response = requests.post(batch_url, json=payload, timeout=float(config.get("REQUEST_TIMEOUT_SECONDS", 5)))
-                    response.raise_for_status()
-                    batch_results = response.json()
-                except requests.RequestException:
-                    batch_results = []
+                batch_results = []
+                for attempt in range(2):
+                    try:
+                        response = requests.post(batch_url, json=payload, timeout=request_timeout)
+                        if response.status_code in {429, 502, 503, 504}:
+                            if attempt == 0:
+                                time.sleep(max(4, delay * 4))
+                                continue
+                        response.raise_for_status()
+                        batch_results = response.json()
+                        break
+                    except requests.RequestException:
+                        if attempt == 0:
+                            time.sleep(max(2, delay * 2))
 
                 for ip in batch:
                     record = next((item for item in batch_results if str(item.get("query", "")) == ip), None)

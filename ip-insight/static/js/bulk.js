@@ -19,18 +19,20 @@
   let activeJobId = null;
 
   function showError(message) {
+    if (!alertBox) return;
     alertBox.textContent = message;
     alertBox.className = "alert alert-error";
     alertBox.classList.remove("hidden");
   }
-  function clearError() { alertBox.textContent = ""; alertBox.classList.add("hidden"); }
+  function clearError() { if (alertBox) { alertBox.textContent = ""; alertBox.classList.add("hidden"); } }
   function setFile(file) {
     selectedFile = file || null;
-    selectedName.textContent = file ? `${file.name} (${file.size} bytes)` : "No file selected (try sample/sample_access.log)";
-    submitBtn.disabled = !file;
+    if (selectedName) selectedName.textContent = file ? `${file.name} (${file.size} bytes)` : "No file selected (try sample/sample_access.log)";
+    if (submitBtn) submitBtn.disabled = !file;
   }
 
   function renderRows(results) {
+    if (!tbody) return;
     const fragment = document.createDocumentFragment();
     results.forEach((item, idx) => {
       const tr=document.createElement("tr");
@@ -57,15 +59,20 @@
 
   function renderResults(data) {
     activeResults=data.results||[];
+    if (!resultsSection) return;
     resultsSection.classList.remove("hidden");
-    document.getElementById("bulk-total-pill").textContent=`Total: ${data.total_found||activeResults.length}`;
-    document.getElementById("bulk-success-pill").textContent=`Succeeded: ${data.succeeded||0}`;
-    document.getElementById("bulk-failed-pill").textContent=`Failed: ${data.failed||0}`;
-    document.getElementById("bulk-cached-pill").textContent=`Cached: ${data.cached_hits||0}`;
+    const totalPill=document.getElementById("bulk-total-pill");
+    const successPill=document.getElementById("bulk-success-pill");
+    const failedPill=document.getElementById("bulk-failed-pill");
+    const cachedPill=document.getElementById("bulk-cached-pill");
+    if (totalPill) totalPill.textContent=`Total: ${data.total_found||activeResults.length}`;
+    if (successPill) successPill.textContent=`Succeeded: ${data.succeeded||0}`;
+    if (failedPill) failedPill.textContent=`Failed: ${data.failed||0}`;
+    if (cachedPill) cachedPill.textContent=`Cached: ${data.cached_hits||0}`;
     renderRows(activeResults);
-    csvLink.href=`/api/export?type=bulk&format=csv&batch_id=${encodeURIComponent(activeJobId)}`;
-    jsonLink.href=`/api/export?type=bulk&format=json&batch_id=${encodeURIComponent(activeJobId)}`;
-    geoLink.href=`/api/bulk/${encodeURIComponent(activeJobId)}/geojson`;
+    if (csvLink) csvLink.href=`/api/export?type=bulk&format=csv&batch_id=${encodeURIComponent(activeJobId)}`;
+    if (jsonLink) jsonLink.href=`/api/export?type=bulk&format=json&batch_id=${encodeURIComponent(activeJobId)}`;
+    if (geoLink) geoLink.href=`/api/bulk/${encodeURIComponent(activeJobId)}/geojson`;
     if(window.BulkMap) window.BulkMap.init(activeJobId,activeResults);
   }
 
@@ -75,22 +82,25 @@
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Failed to read bulk job.");
       const done=data.progress.done,total=data.progress.total;
-      progress.max=Math.max(total,1); progress.value=done;
-      progressText.textContent=`Processing bulk IPs: ${done}/${total}`;
+      if (progress) { progress.max=Math.max(total,1); progress.value=done; }
+      if (progressText) progressText.textContent=`Processing bulk IPs: ${done}/${total}`;
       if(data.status==="done"){activeJobId=jobId;renderResults(data);break;}
       if(data.status==="failed") throw new Error(data.error||"Bulk job failed.");
       await new Promise(resolve=>setTimeout(resolve,800));
     }
   }
 
-  fileInput.addEventListener("change",()=>{clearError();setFile(fileInput.files[0]);});
-  dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("drag-over");});
-  dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("drag-over"));
-  dropzone.addEventListener("drop",e=>{e.preventDefault();dropzone.classList.remove("drag-over");clearError();if(e.dataTransfer?.files.length)setFile(e.dataTransfer.files[0]);});
-  form.addEventListener("submit",async e=>{
+  if (fileInput) fileInput.addEventListener("change",()=>{clearError();setFile(fileInput.files[0]);});
+  if (dropzone) dropzone.addEventListener("dragover",e=>{e.preventDefault();dropzone.classList.add("drag-over");});
+  if (dropzone) dropzone.addEventListener("dragleave",()=>dropzone.classList.remove("drag-over"));
+  if (dropzone) dropzone.addEventListener("drop",e=>{e.preventDefault();dropzone.classList.remove("drag-over");clearError();if(e.dataTransfer?.files.length)setFile(e.dataTransfer.files[0]);});
+  if (form) form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(!selectedFile){showError("Please select a .txt, .csv, or .log file first.");return;}
-    clearError();submitBtn.disabled=true;loadingBox.classList.remove("hidden");progress.value=0;progress.max=1;
+    clearError();
+    if (submitBtn) submitBtn.disabled=true;
+    if (loadingBox) loadingBox.classList.remove("hidden");
+    if (progress) { progress.value=0; progress.max=1; }
     const formData=new FormData();formData.append("file",selectedFile);
     try{
       const response=await fetch("/api/bulk",{method:"POST",body:formData});
@@ -98,6 +108,9 @@
       if(!response.ok){showError(data.error||"Bulk upload failed.");return;}
       await pollJob(data.job_id);
     }catch(err){showError(err.message||"Network error while processing bulk upload.");}
-    finally{submitBtn.disabled=false;loadingBox.classList.add("hidden");}
+    finally{
+      if (submitBtn) submitBtn.disabled=false;
+      if (loadingBox) loadingBox.classList.add("hidden");
+    }
   });
 })();

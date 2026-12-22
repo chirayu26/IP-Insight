@@ -17,7 +17,7 @@ def client(tmp_path):
             "DATABASE_PATH": str(tmp_path / "api_test.db"),
             "RATE_LIMIT_PER_MINUTE": 100,
             "BULK_REQUEST_DELAY": 0,
-            "BULK_MAX_IPS": 100,
+            "BULK_MAX_IPS": 50,
             "HISTORY_PAGE_SIZE": 2,
         }
     )
@@ -169,7 +169,11 @@ def test_bulk_lookup_and_export(client, monkeypatch):
     assert export_csv.status_code == 200
     assert "8.8.8.8" in export_csv.get_data(as_text=True)
 
-    too_many = "\n".join([f"8.8.8.{n}" for n in range(1, 102)]).encode("utf-8")
+    geojson = client.get(f"/api/bulk/{body['batch_id']}/geojson")
+    assert geojson.status_code == 200
+    assert geojson.get_json()["type"] == "FeatureCollection"
+
+    too_many = "\n".join([f"8.8.8.{n}" for n in range(1, 52)]).encode("utf-8")
     over_res = client.post(
         "/api/bulk",
         data={"file": (io.BytesIO(too_many), "many.txt")},

@@ -12,10 +12,10 @@
 - **Smart Validation**: Rejects malformed inputs and identifies `private`, `loopback`, `link-local`, `multicast`, `unspecified`, and `reserved` IP ranges with clear HTTP 400 JSON explanations.
 - **Interactive Geolocation Map**: Renders a Leaflet.js marker and popup showing coordinates, city/country, and ISP.
 - **Lookup History**: Stores every lookup in SQLite with search/filtering, pagination, clickable re-inspection, and one-click delete-all confirmation.
-- **Bulk IP Lookup**: Upload `.txt` or `.csv` files (up to 100 IPs) with automatic cache reuse and rate-limit-friendly pacing for the `ip-api.com` free tier (45 req/min).
+- **Bulk IP Lookup**: Upload `.txt`, `.csv`, or `.log` files (up to 50 unique IPs) with automatic cache reuse and rate-limit-friendly pacing for the `ip-api.com` free tier (45 req/min).
 - **CSV & JSON Export**: Download either full lookup history or any bulk lookup batch as CSV or JSON.
 - **TTL Caching**: Returns stored results when the same IP is queried within 24 hours (`CACHE_TTL_SECONDS=86400`, configurable).
-- **API Rate Limiting**: Sliding-window per-IP rate limiting on `/api/*` routes (default 30 requests/minute), returning HTTP 429 with `Retry-After`.
+- **API Rate Limiting**: Sliding-window per-IP rate limiting on `/api/*` routes (default 50 requests/minute), returning HTTP 429 with `Retry-After`. Bulk uploads and job polling are excluded from this guard.
 - **Monitoring Dashboard**: Displays total lookups, unique IPs, top 5 countries, top 5 ISPs, and lookups per day via Chart.js.
 - **Swappable Geo Provider**: Geolocation calls are abstracted behind `IPGeoProvider` in `services/lookup.py`, with optional API key support via `.env`.
 

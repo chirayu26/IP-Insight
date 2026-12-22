@@ -66,6 +66,9 @@ def _extract_client_ip() -> str:
 @api_bp.before_request
 def enforce_rate_limit():
     """Apply per-IP rate limiting across all /api routes."""
+    if request.path == "/api/bulk" or request.path.startswith("/api/bulk/"):
+        return None
+
     limiter: SlidingWindowRateLimiter | None = current_app.extensions.get("rate_limiter")
     if limiter is None:
         return None
@@ -361,6 +364,41 @@ def bulk_job_geojson(job_id: str):
                 "classification": sorted(bucket["classifications"])[0] if bucket["classifications"] else "unknown",
             },
         })
+
+    location_groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for item in result_rows:
+        asn = (item["asn"] or "").strip()
+        if not asn:
+            continue
+        location_groups[asn].append({
+            "lat": float(item["lat"]),
+            "lon": float(item["lon"]),
+            "ip": item["ip"],
+        })
+
+    for asn, locations in location_groups.items():
+        unique_locations = {}
+        for location in locations:
+            key = (location["lat"], location["lon"])
+            unique_locations.setdefault(key, []).append(location["ip"])
+        location_items = list(unique_locations.items())
+        for index, ((lat_a, lon_a), ips_a) in enumerate(location_items):
+            for (lat_b, lon_b), ips_b in location_items[index + 1:]:
+                if sum(feature["geometry"]["type"] == "LineString" for feature in features) >= 150:
+                    break
+                features.append({
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": [[lon_a, lat_a], [lon_b, lat_b]],
+                    },
+                    "properties": {
+                        "relation": "same_asn",
+                        "asn": asn,
+                        "source_ips": ips_a,
+                        "target_ips": ips_b,
+                    },
+                })
     return jsonify({"type": "FeatureCollection", "features": features}), 200
 
 
